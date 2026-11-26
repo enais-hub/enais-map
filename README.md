@@ -25,10 +25,10 @@ Put this in a Code Embed element where the map should appear:
 
 ```html
 <div id="enais-atlas"></div>
-<script src="https://cdn.jsdelivr.net/gh/enais-hub/enais-map@1914eca0ddd693c038f44755798befc32222c325/dist/enais-map.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/enais-hub/enais-map@a0c4a226d09fd3e77cb86bf150ccf3d2e9a19daa/dist/enais-map.js" defer></script>
 ```
 
-The part after `@` pins the exact version (v1.0.0, commit `1914eca`). It never changes on its own,
+The part after `@` pins the exact version (v1.0.1, commit `a0c4a22`). It never changes on its own,
 so the live site only changes when someone deliberately updates this line.
 
 ## Updating the map design
