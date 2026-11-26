@@ -256,7 +256,7 @@ body{background:#f5f5f5;margin:0;padding-left:max(16px,env(safe-area-inset-left,
   <footer class="method">
     <div><h3>About this map</h3><p>Organisers submit each listing and ENAIS checks it before it appears. Circle size shows the number of listings in a city. Country-wide groups appear at their base city.</p></div>
     <div><h3>Updates</h3><p id="updated"></p></div>
-    <div><h3>Something wrong?</h3><p><a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Add or update a listing<span class="sr"> (opens in a new tab)</span></a>, or email contact@enais.co. We can help you start a group.</p></div>
+    <div><h3>Something wrong?</h3><p><a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Add or update a listing<span class="sr"> (opens in a new tab)</span></a> using our short form.</p></div>
   </footer>
 </div>
 </div>
@@ -490,7 +490,7 @@ load().then(({groups,topo,live})=>{
       const f=countries.find(d=>d.properties.name===state.country);f?zoomTo(path.bounds(f)):resetZoom();$("directory").scrollIntoView({behavior:"smooth"})};
     const have=new Set(groups.map(g=>g.country));
     const gaps=allEU.filter(n=>!have.has(n)).sort();
-    $("gaps").innerHTML=`${gaps.map(esc).join(", ")}. Starting something in one of these? <a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Add it to the map<span class="sr"> (opens in a new tab)</span></a> or email contact@enais.co.`;
+    $("gaps").innerHTML=`${gaps.map(esc).join(", ")}. Starting something in one of these? <a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Add it to the map<span class="sr"> (opens in a new tab)</span></a>.`;
     const tBase=groups.filter(g=>match(g,"type"));
     $("byType").innerHTML=TYPES.filter(t=>groups.some(g=>g.type===t)).map(t=>{const n=tBase.filter(g=>g.type===t).length;
       return `<button class="way" data-t="${esc(t)}" aria-pressed="${state.type===t}"><span class="dot" style="background:${ROLE_COLOR[ROLE_OF(t)]}"></span><strong>${esc(t)}</strong><span class="num">${n}</span><small>${WAYS[t]}</small></button>`}).join("");
