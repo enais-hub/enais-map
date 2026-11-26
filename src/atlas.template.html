@@ -1,0 +1,485 @@
+<title>ENAIS Community Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: headline + KPI strip, then directory rail beside a large locator map, then two insight charts and a data note.
+   Map design follows locator-map practice: quiet basemap (water, land, borders, sparse labels), data as proportional
+   symbols (area ∝ listings per city), colour = role of the listing (3 validated hues), size key + colour key. */
+.atlas{
+  color-scheme:light;
+  /* enais.co brand */
+  --ink:#121212; --ink-2:#4d4d4d; --ink-3:#727272; --line:#dbdbdb; --line-2:#ececec; --bg:#f5f5f5; --surface:#ffffff; --brand:#284ff5; --brand-soft:#eaeefe;
+  /* basemap */
+  --water:#e4ecf7; --land:#ffffff; --land-out:#eef0f3; --border:#cfd6e1; --label:#8a93a3;
+  /* listing roles — validated all-pairs for colour-blind separation */
+  --r-group:#284ff5; --r-space:#eb6834; --r-person:#1baf7a;
+  --shadow:0 1px 2px rgb(18 18 18 / .04),0 10px 30px -14px rgb(18 18 18 / .18);
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-family:var(--font);color:var(--ink);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+body{background:#f5f5f5;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.atlas *{box-sizing:border-box}
+.atlas [hidden]{display:none!important}
+.atlas a{color:inherit}
+.atlas button{font:inherit;color:inherit}
+.atlas :focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+.atlas .wrap{max-width:1280px;margin:0 auto;padding-block:44px 56px;display:flex;flex-direction:column;gap:28px}
+.atlas .eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.atlas .num{font-variant-numeric:tabular-nums}
+
+/* Header */
+.atlas .top{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.atlas .top h1{font-weight:600;font-size:clamp(34px,5.2vw,58px);line-height:1.04;letter-spacing:-.035em;margin:10px 0 14px;text-wrap:balance}
+.atlas .top h1 em{font-style:normal;color:var(--brand)}
+.atlas .top p{margin:0;max-width:58ch;color:var(--ink-2);font-size:16px}
+.atlas .actions{display:flex;gap:10px;flex-wrap:wrap}
+.atlas .btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;font-weight:500;text-decoration:none;border:1px solid var(--line);background:var(--surface)}
+.atlas .btn:hover{border-color:var(--ink-3)}
+.atlas .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* KPIs */
+.atlas .kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.atlas .kpi{padding:20px 24px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.atlas .kpi+.kpi{border-left:1px solid var(--line)}
+.atlas .kpi b{font-weight:600;font-size:40px;line-height:1;letter-spacing:-.03em}
+.atlas .kpi span{color:var(--ink-2);font-size:13px}
+.atlas .kpi.insight b{font-size:17px;letter-spacing:-.01em;line-height:1.3;padding-top:6px}
+
+/* Explore */
+.atlas .tabs{display:none}
+.atlas .explore{display:grid;grid-template-columns:360px 1fr;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;height:min(80vh,780px);min-height:580px}
+.atlas .rail{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+.atlas .rail-head{padding:20px 20px 14px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--line)}
+.atlas .search{position:relative;display:block}
+.atlas .search input{width:100%;height:42px;padding:0 14px 0 38px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+.atlas .search svg{position:absolute;left:13px;top:13px;width:16px;height:16px;stroke:var(--ink-3)}
+.atlas .seg{display:flex;flex-wrap:wrap;gap:6px}
+.atlas .seg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--ink-2)}
+.atlas .seg button .num{font-size:11px;color:var(--ink-3)}
+.atlas .seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.atlas .seg button[aria-pressed="true"] .num{color:#fff;opacity:.7}
+.atlas .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.atlas .active{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.atlas .pill{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);border-radius:999px;padding:3px 6px 3px 11px;border:0;cursor:pointer;font-size:12.5px}
+.atlas .pill i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.atlas .linkbtn{background:none;border:0;padding:0;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:12.5px}
+.atlas .list{flex:1;overflow:auto;min-height:0;padding-bottom:16px}
+.atlas .cgroup{padding:16px 20px 4px;display:flex;justify-content:space-between;align-items:baseline;position:sticky;top:0;background:var(--surface);z-index:1}
+.atlas .cgroup h3{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.atlas .cgroup .num{font-size:12px;color:var(--ink-3)}
+.atlas .item{display:grid;grid-template-columns:8px 1fr;gap:2px 12px;padding:9px 20px;cursor:pointer;border-left:2px solid transparent}
+.atlas .item .dot{margin-top:7px}
+.atlas .item:hover{background:var(--bg)}
+.atlas .item.on{background:var(--brand-soft);border-left-color:var(--brand)}
+.atlas .item strong{font-weight:500;overflow-wrap:anywhere}
+.atlas .item small{grid-column:2;color:var(--ink-3);font-size:12.5px}
+.atlas .empty{padding:28px 20px;color:var(--ink-2)}
+
+.atlas .stage{position:relative;min-width:0;min-height:0;background:var(--water);overflow:hidden}
+.atlas svg.map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.atlas svg.map:active{cursor:grabbing}
+.atlas .sphere{fill:var(--water)}
+.atlas .country{fill:var(--land-out);stroke:var(--border);stroke-width:.6;vector-effect:non-scaling-stroke}
+.atlas .country.eu{fill:var(--land)}
+.atlas .country.eu.has{cursor:pointer}
+.atlas .country.eu.has:hover{fill:#f7f9ff}
+.atlas .country.focus{stroke:var(--ink);stroke-width:1.4}
+.atlas .clabel{font-size:10px;letter-spacing:.12em;text-transform:uppercase;fill:var(--label);text-anchor:middle;pointer-events:none;font-weight:500}
+.atlas .plabel{font-size:11.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.atlas .mk{cursor:pointer}
+.atlas .mk .ring{fill:#fff;stroke:#fff}
+.atlas .mk .seg-g{fill:var(--r-group)}.atlas .mk .seg-s{fill:var(--r-space)}.atlas .mk .seg-p{fill:var(--r-person)}
+.atlas .mk text{font-size:11px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.atlas .mk .hit{fill:transparent}
+.atlas .mk.sel .ring{stroke:var(--ink)}
+.atlas .zoom{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:16px;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.atlas .zoom button{width:38px;height:38px;border:0;background:none;cursor:pointer;font-size:17px}
+.atlas .zoom button+button{border-top:1px solid var(--line)}
+.atlas .key{position:absolute;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12px;color:var(--ink-2);display:flex;gap:18px;box-shadow:var(--shadow)}
+.atlas .key h4{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.atlas .key ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.atlas .key li{display:flex;align-items:center;gap:7px}
+.atlas .key svg{overflow:visible}
+.atlas .card{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 18px 8px;z-index:3}
+.atlas .card header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.atlas .card h2{font-weight:600;font-size:24px;letter-spacing:-.02em;line-height:1.1;margin:2px 0 0}
+.atlas .card .x{border:1px solid var(--line);background:none;border-radius:50%;width:30px;height:30px;cursor:pointer;color:var(--ink-2);flex:none}
+.atlas .entry{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-top:1px solid var(--line)}
+.atlas .entry:first-of-type{border-top:0}
+.atlas .entry strong{font-weight:600;font-size:15px}
+.atlas .tag{font-size:11.5px;color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:1px 9px 1px 7px;align-self:flex-start;display:inline-flex;gap:6px;align-items:center}
+.atlas .visit{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--brand);text-decoration:none;overflow-wrap:anywhere}
+.atlas .visit:hover{text-decoration:underline}
+.atlas .nolink{font-size:12.5px;color:var(--ink-3)}
+.atlas .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:7px 10px;border-radius:9px;max-width:260px;z-index:5;transform:translate(-50%,calc(-100% - 14px))}
+.atlas .tip span{opacity:.75}
+.atlas .source{margin:-14px 4px 0;font-size:12.5px;color:var(--ink-3)}
+.atlas .source a{color:var(--ink-2);text-underline-offset:3px}
+
+/* Insights */
+.atlas .insights{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.atlas .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.atlas .panel h2{font-weight:600;font-size:22px;letter-spacing:-.02em;margin:0;line-height:1.2}
+.atlas .panel p.sub{margin:-6px 0 0;color:var(--ink-2);font-size:13.5px}
+.atlas .chips{display:flex;flex-wrap:wrap;gap:8px}
+.atlas .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px 6px 12px;cursor:pointer;font-size:13.5px}
+.atlas .chip:hover{border-color:var(--ink-3)}
+.atlas .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.atlas .chip .roles{display:inline-flex;gap:3px}
+.atlas .chip .num{color:var(--ink-3);font-size:12.5px}
+.atlas .chip[aria-pressed="true"] .num{color:#fff;opacity:.7}
+.atlas .gap-note{border-top:1px solid var(--line);padding-top:14px}
+.atlas .gap-note h3{margin:0 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.atlas .gap-note p{margin:0;color:var(--ink-2);font-size:13.5px}
+.atlas .gap-note a{color:var(--brand);font-weight:500;text-decoration:none}
+.atlas .ways{display:flex;flex-direction:column;gap:8px}
+.atlas .way{display:grid;grid-template-columns:10px 1fr auto;gap:2px 12px;align-items:baseline;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;cursor:pointer}
+.atlas .way:hover{border-color:var(--ink-3)}
+.atlas .way[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.atlas .way .dot{width:10px;height:10px;align-self:center}
+.atlas .way strong{font-weight:600;font-size:14px}
+.atlas .way .num{color:var(--ink-3);font-size:13px}
+.atlas .way small{grid-column:2 / 4;color:var(--ink-2);font-size:13px;line-height:1.45}
+/* Method */
+.atlas .method{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:22px 4px 0;border-top:1px solid var(--line)}
+.atlas .method h3{margin:0 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+.atlas .method p{margin:0;color:var(--ink-2);font-size:13.5px;max-width:52ch}
+.atlas .method a{color:var(--ink);text-underline-offset:3px}
+
+@media (max-width:980px){
+  .atlas .kpis{grid-template-columns:repeat(2,1fr)}
+  .atlas .kpi:nth-child(3){border-left:0}
+  .atlas .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .atlas .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;align-self:flex-start;margin-bottom:-14px}
+  .atlas .tabs button{border:0;background:none;border-radius:999px;padding:7px 18px;cursor:pointer;font-weight:500;color:var(--ink-2)}
+  .atlas .tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+  .atlas .explore{grid-template-columns:1fr;height:auto;min-height:0}
+  .atlas .explore[data-view="map"] .rail .list{display:none}
+  .atlas .explore[data-view="list"] .stage{display:none}
+  .atlas .stage{order:-1;height:clamp(360px,105vw,64vh);min-height:0}
+  .atlas .rail{border-right:0;border-top:1px solid var(--line)}
+  .atlas .explore[data-view="list"] .rail{border-top:0}
+  .atlas .list{max-height:none;overflow:visible}
+  .atlas .insights,.atlas .method{grid-template-columns:1fr}
+  .atlas .key{gap:12px;padding:10px 12px}
+}
+@media (max-width:560px){
+  .atlas .wrap{padding-block:28px 40px}
+  .atlas .kpi{padding:16px}
+  .atlas .kpi b{font-size:34px}
+  .atlas .key .size{display:none}
+  .atlas .card{left:12px;right:12px;width:auto;bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){.atlas *{transition:none!important}}
+</style>
+
+<div class="atlas" id="atlas">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">European Network for AI Safety · Community atlas</div>
+      <h1>Where Europe works on <em>AI safety</em></h1>
+      <p>Local groups, university societies, national organisations, co-working spaces and contact people across the continent. Find people near you, or put your community on the map.</p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Add your group</a>
+      <a class="btn" href="#directory">Browse the directory</a>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <div class="tabs" role="tablist" aria-label="View">
+    <button role="tab" id="tabMap" aria-selected="true">Map</button>
+    <button role="tab" id="tabList" aria-selected="false">List</button>
+  </div>
+  <section class="explore" id="directory" data-view="map">
+    <aside class="rail">
+      <div class="rail-head">
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search groups, cities, countries" aria-label="Search groups, cities and countries"></label>
+        <div class="seg" id="types" role="group" aria-label="Filter by type"></div>
+        <div class="active" id="active" hidden></div>
+      </div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </aside>
+    <div class="stage" id="stage">
+      <svg class="map" id="map" role="img" aria-label="Map of AI safety groups in Europe. The same information is in the list."></svg>
+      <div class="zoom">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zreset" aria-label="Reset view" style="font-size:13px">⤢</button>
+      </div>
+      <div class="key" aria-hidden="true">
+        <div><h4>Listing</h4><ul id="keyRoles"></ul></div>
+        <div class="size"><h4>Listings in a city</h4><svg id="keySize" width="96" height="40"></svg></div>
+      </div>
+      <div class="card" id="card" hidden></div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+  </section>
+  <p class="source" id="source"></p>
+
+  <section class="insights">
+    <div class="panel">
+      <h2>Where to find us</h2>
+      <p class="sub">Countries with at least one listing, A to Z. Select one to see its groups.</p>
+      <div class="chips" id="byCountry"></div>
+      <div class="gap-note">
+        <h3>Not on the map yet</h3>
+        <p id="gaps"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Ways to take part</h2>
+      <p class="sub">Select one to show only those listings.</p>
+      <div class="ways" id="byType"></div>
+    </div>
+  </section>
+
+  <footer class="method">
+    <div><h3>About this data</h3><p>Every listing was submitted by its organisers and checked by ENAIS before going on the map. The map exists to help people find each other, not to compare countries. Circle size shows how many listings a city has. Groups that cover a whole country are placed at the city they gave as their base.</p></div>
+    <div><h3>How current is this?</h3><p id="updated"></p></div>
+    <div><h3>Missing or out of date?</h3><p><a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Submit or update your listing</a>. No group in your city yet? Write to contact@enais.co and we'll help you start one.</p></div>
+  </footer>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+(function(){
+/* ---------- CONFIG ----------
+   FEED_URL: the "ENAIS map – public feed" sheet published to the web as CSV.
+   Columns: name,type,city,country,website,lat,lng,status   (only rows with status "listed" are shown)
+   GEO_URL: country shapes; null = embedded copy. */
+const FEED_URL = __FEED_URL__;
+const GEO_URL = __GEO_URL__;
+const UPDATED = "__UPDATED__";
+const SNAPSHOT = __FEED__;
+const TOPO = __TOPO__;
+
+const EUROPE = new Set(["Albania","Andorra","Austria","Belarus","Belgium","Bosnia and Herz.","Bulgaria","Croatia","Cyprus","Czechia","Denmark","Estonia","Finland","France","Germany","Greece","Hungary","Iceland","Ireland","Italy","Kosovo","Latvia","Liechtenstein","Lithuania","Luxembourg","Malta","Moldova","Montenegro","Netherlands","North Macedonia","Macedonia","Norway","Poland","Portugal","Romania","Serbia","Slovakia","Slovenia","Spain","Sweden","Switzerland","Ukraine","United Kingdom","San Marino","Monaco"]);
+const TYPES = ["City group","University group","National group","Co-working space","Contact person"];
+const TYPE_SHORT = {"City group":"City","University group":"University","National group":"National","Co-working space":"Co-working","Contact person":"Contact"};
+const ROLE_OF = t => t==="Co-working space"?"s":t==="Contact person"?"p":"g";
+const ROLES = [["g","Group","var(--r-group)"],["s","Co-working space","var(--r-space)"],["p","Contact person","var(--r-person)"]];
+const ROLE_COLOR = Object.fromEntries(ROLES.map(r=>[r[0],r[2]]));
+
+const A = document.getElementById("atlas");
+const $ = id => A.querySelector("#"+id);
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const state = {type:null, country:null, q:"", sel:null};
+
+async function load(){
+  let rows = SNAPSHOT, live=false;
+  if(FEED_URL){ try{ const r=await fetch(FEED_URL,{cache:"no-store"}); if(!r.ok) throw r.status; const parsed=d3.csvParse(await r.text()); if(parsed.length){rows=parsed;live=true} }catch(e){ console.warn("ENAIS map: feed unavailable, showing snapshot",e) } }
+  const topo = GEO_URL ? await (await fetch(GEO_URL)).json() : TOPO;
+  const groups = rows.filter(r=>r.name && r.lat!=="" && r.lng!=="" && (r.status||"listed").trim().toLowerCase()==="listed")
+    .map(r=>({name:r.name.trim(),type:TYPES.includes((r.type||"").trim())?r.type.trim():"City group",city:(r.city||"").trim(),country:(r.country||"").trim(),website:(r.website||"").trim(),lat:+r.lat,lng:+r.lng}))
+    .filter(g=>isFinite(g.lat)&&isFinite(g.lng));
+  groups.forEach(g=>g.role=ROLE_OF(g.type));
+  return {groups,topo,live};
+}
+
+load().then(({groups,topo,live})=>{
+  $("updated").textContent = live ? "Live: this map reads the ENAIS group register every time the page loads, so approved changes appear within minutes." : `Snapshot from ${UPDATED}. The live register could not be reached just now.`;
+  $("source").innerHTML = `Source: ENAIS group register, reviewed monthly · ${live?"Live data":"Snapshot from "+UPDATED}` + (FEED_URL?` · <a href="${FEED_URL}" target="_blank" rel="noopener">Download the data (CSV)</a>`:"");
+  const countries = topojson.feature(topo, topo.objects.countries).features;
+  const key = g=>`${g.lat},${g.lng}`;
+  const match = (g,ignore)=> (ignore==="type"||!state.type||g.type===state.type) && (ignore==="country"||!state.country||g.country===state.country) &&
+    (!state.q || `${g.name} ${g.city} ${g.country} ${g.type}`.toLowerCase().includes(state.q));
+  const visible = ()=>groups.filter(g=>match(g));
+  const roleCounts = arr => ROLES.map(([r])=>arr.filter(g=>g.role===r).length);
+
+  /* KPIs: whole network, never filtered */
+  const byC = d3.rollups(groups,v=>v.length,g=>g.country).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  $("kpis").innerHTML = [[groups.length,"listings: groups, spaces & contacts"],[byC.length,"countries"],[new Set(groups.map(g=>g.city)).size,"cities"]]
+    .map(([n,l])=>`<div class="kpi"><b class="num">${n}</b><span>${l}</span></div>`).join("") +
+    `<div class="kpi insight"><span>Something missing?</span><b>Start a group or add yours</b><span><a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none;font-weight:500">Add to the map →</a></span></div>`;
+
+  /* Keys */
+  const rc = roleCounts(groups);
+  $("keyRoles").innerHTML = ROLES.map(([r,l,c],i)=>`<li><span class="dot" style="background:${c}"></span>${l} <span class="num" style="color:var(--ink-3)">${rc[i]}</span></li>`).join("");
+  const rScale = n => 5 + Math.sqrt(n-1)*5.2;           // area grows with listings; single listing r=5
+  (()=>{const s=d3.select($("keySize")); [1,3,6].forEach((n,i)=>{const r=rScale(n),x=[8,34,70][i];
+     s.append("circle").attr("cx",x).attr("cy",36-r).attr("r",r).attr("fill","none").attr("stroke","var(--ink-3)");
+     s.append("text").attr("x",x).attr("y",36-2*r-3).attr("text-anchor","middle").attr("font-size",10).attr("fill","var(--ink-3)").text(n)});})();
+
+  /* Type filter */
+  function renderTypes(){
+    const base = groups.filter(g=>match(g,"type"));
+    const counts = d3.rollup(base,v=>v.length,g=>g.type);
+    $("types").innerHTML = [`<button data-t="" aria-pressed="${!state.type}">All <span class="num">${base.length}</span></button>`]
+      .concat(TYPES.filter(t=>groups.some(g=>g.type===t)).map(t=>`<button data-t="${esc(t)}" aria-pressed="${state.type===t}"><span class="dot" style="background:${ROLE_COLOR[ROLE_OF(t)]}"></span>${TYPE_SHORT[t]} <span class="num">${counts.get(t)||0}</span></button>`)).join("");
+  }
+  $("types").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.type=b.dataset.t||null;state.sel=null;update()});
+  $("q").addEventListener("input",e=>{state.q=e.target.value.trim().toLowerCase();state.sel=null;update()});
+  function renderActive(){
+    const parts=[];
+    if(state.country) parts.push(`<button class="pill" data-clear="country" aria-label="Remove ${esc(state.country)} filter">${esc(state.country)} <i aria-hidden="true">×</i></button>`);
+    if(state.type) parts.push(`<button class="pill" data-clear="type" aria-label="Remove ${TYPE_SHORT[state.type]} filter">${TYPE_SHORT[state.type]} <i aria-hidden="true">×</i></button>`);
+    $("active").hidden=!parts.length && !state.q;
+    $("active").innerHTML = parts.join("") + `<button class="linkbtn" data-clear="all">Clear all</button>`;
+  }
+  $("active").addEventListener("click",e=>{const b=e.target.closest("[data-clear]");if(!b)return;const c=b.dataset.clear;
+    if(c==="all"){state.type=state.country=null;state.q="";$("q").value=""} else state[c]=null; state.sel=null; update(); if(c!=="type") resetZoom()});
+
+  /* Mobile view switch */
+  const setView=v=>{$("directory").dataset.view=v;$("tabMap").setAttribute("aria-selected",v==="map");$("tabList").setAttribute("aria-selected",v==="list");if(v==="map")layout()};
+  $("tabMap").onclick=()=>setView("map"); $("tabList").onclick=()=>setView("list");
+
+  /* Map */
+  const svg=d3.select($("map")), root=svg.append("g");
+  const gSphere=root.append("path").attr("class","sphere"), gC=root.append("g"), gL=root.append("g"), gM=root.append("g"), gP=root.append("g");
+  const proj=d3.geoConicConformal().rotate([-12,0]).parallels([38,62]);
+  const path=d3.geoPath(proj);
+  let k=1, W=0, H=0;
+  const zoom=d3.zoom().scaleExtent([1,12]).on("zoom",e=>{k=e.transform.k;root.attr("transform",e.transform);scaleMarks();hideTip()});
+  svg.call(zoom).on("dblclick.zoom",null);
+  const resetZoom=()=>svg.transition().duration(650).call(zoom.transform,d3.zoomIdentity);
+  $("zin").onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
+  $("zout").onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
+  $("zreset").onclick=resetZoom;
+  function zoomTo([[x0,y0],[x1,y1]],maxK=6){const s=Math.min(maxK,0.8/Math.max((x1-x0)/W,(y1-y0)/H));
+    svg.transition().duration(700).call(zoom.transform,d3.zoomIdentity.translate(W/2-s*(x0+x1)/2,H/2-s*(y0+y1)/2).scale(s))}
+
+  function layout(){
+    const r=$("stage").getBoundingClientRect(); if(!r.width) return; W=r.width; H=r.height;
+    svg.attr("viewBox",`0 0 ${W} ${H}`);
+    proj.fitExtent([[24,24],[W-24,H-24]],{type:"MultiPoint",coordinates:[[-10,36],[30,36],[-8,61],[28,62]]});
+    gSphere.attr("d",path({type:"Sphere"}));
+    gC.selectAll("path").data(countries).join("path").attr("d",path);
+    update();
+  }
+
+  const tip=$("tip");
+  const showTip=(evt,html)=>{const r=$("stage").getBoundingClientRect();tip.innerHTML=html;tip.hidden=false;tip.style.left=(evt.clientX-r.left)+"px";tip.style.top=(evt.clientY-r.top)+"px"};
+  const hideTip=()=>{tip.hidden=true};
+
+  function arcs(items,r){
+    const counts=roleCounts(items); const pie=d3.pie().sort(null).value(d=>d)(counts);
+    const inner = items.length>1 ? r*0.58 : 0;
+    return pie.map((p,i)=>({d:d3.arc().innerRadius(inner).outerRadius(r).padAngle(items.length>1&&counts.filter(Boolean).length>1?0.06:0)(p),cls:"seg-"+ROLES[i][0],n:counts[i]})).filter(a=>a.n);
+  }
+
+  function renderMap(vis){
+    const perC=d3.rollup(vis,v=>v.length,g=>g.country);
+    const citiesC=d3.rollup(vis,v=>new Set(v.map(g=>g.city)).size,g=>g.country);
+    gC.selectAll("path")
+      .attr("class",d=>{const nm=d.properties.name;const cl=["country"];if(EUROPE.has(nm))cl.push("eu");if(perC.get(nm))cl.push("has");if(state.country===nm)cl.push("focus");return cl.join(" ")})
+      .on("mousemove",(e,d)=>{const nm=d.properties.name;if(!EUROPE.has(nm))return hideTip();const n=perC.get(nm)||0;
+        showTip(e,n?`<b>${esc(nm)}</b><br><span>${n} listing${n>1?"s":""} in ${citiesC.get(nm)} cit${citiesC.get(nm)>1?"ies":"y"}</span>`:`<b>${esc(nm)}</b><br><span>No listing yet. Start one?</span>`)})
+      .on("mouseleave",hideTip)
+      .on("click",(e,d)=>{const nm=d.properties.name;if(!perC.get(nm))return;state.country=state.country===nm?null:nm;state.sel=null;update();state.country?zoomTo(path.bounds(d)):resetZoom()});
+
+    /* faint labels for countries that have listings (orientation) */
+    const labelled=countries.filter(d=>perC.get(d.properties.name)&&EUROPE.has(d.properties.name));
+    const anchor={"Norway":[9,61.5],"Sweden":[15.5,62.5],"Finland":[26,63],"France":[2.5,46.8],"United Kingdom":[-2,53.8],"Netherlands":[5.6,52.6],"Germany":[10.4,51.2],"Spain":[-3.6,40]};
+    gL.selectAll("text").data(labelled,d=>d.properties.name).join("text").attr("class","clabel")
+      .attr("transform",d=>{const p=proj(anchor[d.properties.name]||d3.geoCentroid(d));return `translate(${p[0]},${p[1]})`})
+      .text(d=>d.properties.name);
+
+    /* proportional, role-coloured markers per city */
+    const locs=d3.groups(vis,key).map(([kk,items])=>({key:kk,items,city:items[0].city,country:items[0].country,xy:proj([items[0].lng,items[0].lat])}))
+      .sort((a,b)=>b.items.length-a.items.length);
+    gM.selectAll("g.mk").data(locs,d=>d.key).join(en=>{const g=en.append("g").attr("class","mk").attr("tabindex",0).attr("role","button");
+        g.append("circle").attr("class","hit");g.append("circle").attr("class","ring");g.append("g").attr("class","arcs");g.append("text");return g})
+      .attr("transform",d=>`translate(${d.xy[0]},${d.xy[1]})`)
+      .classed("sel",d=>d.key===state.sel)
+      .attr("aria-label",d=>`${d.city}, ${d.country}: ${d.items.length} listing${d.items.length>1?"s":""}`)
+      .on("mousemove",(e,d)=>showTip(e,`<b>${esc(d.city)}</b><br><span>${d.items.map(i=>esc(i.name)).join("<br>")}</span>`))
+      .on("mouseleave",hideTip)
+      .on("click",(e,d)=>{e.stopPropagation();select(d.key)})
+      .on("keydown",(e,d)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(d.key)}});
+    gM.selectAll("g.mk").sort((a,b)=>(a.key===state.sel)-(b.key===state.sel)||b.items.length-a.items.length);
+    scaleMarks();
+
+    /* city labels: multi-listing cities always, all cities once zoomed in (scaleMarks toggles) */
+    gP.selectAll("text").data(locs,d=>d.key).join("text").attr("class","plabel")
+      .attr("data-n",d=>d.items.length).text(d=>d.city);
+    scaleMarks();
+  }
+
+  function scaleMarks(){
+    const s=1/k;
+    gM.selectAll("g.mk").each(function(d){const n=d.items.length;const r=rScale(n);const g=d3.select(this);
+      g.attr("transform",`translate(${d.xy[0]},${d.xy[1]}) scale(${s})`);
+      g.select(".hit").attr("r",Math.max(r+4,14));
+      g.select(".ring").attr("r",r+2).attr("stroke-width",d.key===state.sel?2.5:0);
+      g.select(".arcs").selectAll("path").data(arcs(d.items,r)).join("path").attr("class",a=>a.cls).attr("d",a=>a.d);
+      g.select("text").text(n>1?n:"");});
+    gL.selectAll("text").attr("font-size",10/k).attr("opacity",k>5?0:1);
+    gP.selectAll("text").each(function(d){const n=d.items.length;const r=rScale(n);
+      d3.select(this).attr("x",d.xy[0]+(r+5)/k).attr("y",d.xy[1]+4/k).attr("font-size",11.5/k).style("stroke-width",3/k)
+        .attr("display",(n>=3||k>=2.2||(n>=2&&k>=1.5)||d.key===state.sel)?null:"none")});
+  }
+
+  function select(kk,fly){
+    state.sel = state.sel===kk && !fly ? null : kk;
+    if(state.sel && fly){
+      if($("directory").dataset.view==="list") setView("map");
+      const g=groups.find(x=>key(x)===kk);const [x,y]=proj([g.lng,g.lat]);const s=Math.max(k,4.5);
+      svg.transition().duration(700).call(zoom.transform,d3.zoomIdentity.translate(W/2-x*s,H/2-y*s).scale(s));
+      if(innerWidth<=980) $("stage").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+    update();
+    if(state.sel && !fly){const it=$("list").querySelector(`.item[data-k="${state.sel}"]`);if(it&&innerWidth>980)it.scrollIntoView({block:"nearest",behavior:"smooth"});}
+  }
+  svg.on("click",()=>{if(state.sel){state.sel=null;update()}});
+
+  function renderCard(vis){
+    const card=$("card");const items=vis.filter(g=>key(g)===state.sel);
+    if(!items.length){card.hidden=true;return}
+    const f=items[0];
+    card.innerHTML=`<header><div><div class="eyebrow">${esc(f.country)}</div><h2>${esc(f.city)}</h2></div><button class="x" aria-label="Close">×</button></header>`+
+      items.map(i=>{let link;
+        if(!i.website) link=`<span class="nolink">No public link yet</span>`;
+        else if(i.website.includes("@")&&!/^https?:/.test(i.website)) link=`<a class="visit" href="mailto:${esc(i.website)}">${esc(i.website)}</a>`;
+        else {const host=i.website.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,"");link=`<a class="visit" href="${esc(i.website)}" target="_blank" rel="noopener">${esc(host.length>40?host.slice(0,38)+"…":host)} ↗</a>`}
+        return `<div class="entry"><strong>${esc(i.name)}</strong><span class="tag"><span class="dot" style="background:${ROLE_COLOR[i.role]}"></span>${esc(i.type)}</span>${link}</div>`}).join("");
+    card.hidden=false;card.querySelector(".x").onclick=()=>{state.sel=null;update()};
+  }
+
+  function renderList(vis){
+    const el=$("list");
+    if(!vis.length){el.innerHTML=`<div class="empty">No listings match. Try a different search, or clear the filters.</div>`;return}
+    el.innerHTML=d3.groups(vis,g=>g.country).sort((a,b)=>a[0].localeCompare(b[0])).map(([c,items])=>
+      `<div class="cgroup"><h3>${esc(c)}</h3><span class="num">${items.length}</span></div>`+
+      items.sort((a,b)=>a.city.localeCompare(b.city)||a.name.localeCompare(b.name)).map(g=>
+        `<div class="item${key(g)===state.sel?" on":""}" tabindex="0" data-k="${key(g)}"><span class="dot" style="background:${ROLE_COLOR[g.role]}"></span><strong>${esc(g.name)}</strong><small>${esc(g.city)} · ${esc(g.type)}</small></div>`).join("")).join("");
+  }
+  $("list").addEventListener("click",e=>{const it=e.target.closest(".item");if(it)select(it.dataset.k,true)});
+  $("list").addEventListener("keydown",e=>{const it=e.target.closest(".item");if(it&&e.key==="Enter")select(it.dataset.k,true)});
+
+  const WAYS = {
+    "City group":"Meetups, reading groups and events for anyone in a city.",
+    "University group":"Student-run societies, often running intro courses and research projects.",
+    "National group":"Organisations coordinating AI safety work across a country.",
+    "Co-working space":"Shared offices where people working on AI safety can find desks and colleagues.",
+    "Contact person":"Someone who has agreed to be a first point of contact where there is no group yet."};
+  const allEU=[...new Set(countries.map(d=>d.properties.name).filter(n=>EUROPE.has(n)&&!["Macedonia","Kosovo","Monaco","San Marino","Andorra","Liechtenstein"].includes(n)))];
+  function update(){
+    const vis=visible();
+    renderTypes();renderActive();renderMap(vis);renderList(vis);renderCard(vis);
+    const cBase=groups.filter(g=>match(g,"country"));
+    const cs=d3.groups(cBase,g=>g.country).sort((a,b)=>a[0].localeCompare(b[0]));
+    $("byCountry").innerHTML=cs.map(([c,v])=>{const rc=roleCounts(v);
+      return `<button class="chip" data-c="${esc(c)}" aria-pressed="${state.country===c}" title="${esc(c)}: ${v.length} listing${v.length>1?"s":""}"><span class="roles">${ROLES.map(([r,,col],i)=>rc[i]?`<span class="dot" style="background:${col}"></span>`:"").join("")}</span>${esc(c)} <span class="num">${v.length}</span></button>`}).join("");
+    $("byCountry").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const c=b.dataset.c;state.country=state.country===c?null:c;state.sel=null;update();
+      const f=countries.find(d=>d.properties.name===state.country);f?zoomTo(path.bounds(f)):resetZoom();$("directory").scrollIntoView({behavior:"smooth"})};
+    const have=new Set(groups.map(g=>g.country));
+    const gaps=allEU.filter(n=>!have.has(n)).sort();
+    $("gaps").innerHTML=`${gaps.length} European countries have no listing yet: ${gaps.map(esc).join(", ")}. Based in one of them? <a href="https://airtable.com/appsTamfxpL5t6smN/shrEJfGySA8W21swX" target="_blank" rel="noopener">Put your community on the map</a> or write to contact@enais.co and we'll help you start one.`;
+    const tBase=groups.filter(g=>match(g,"type"));
+    $("byType").innerHTML=TYPES.filter(t=>groups.some(g=>g.type===t)).map(t=>{const n=tBase.filter(g=>g.type===t).length;
+      return `<button class="way" data-t="${esc(t)}" aria-pressed="${state.type===t}"><span class="dot" style="background:${ROLE_COLOR[ROLE_OF(t)]}"></span><strong>${esc(t)}</strong><span class="num">${n}</span><small>${WAYS[t]}</small></button>`}).join("");
+    $("byType").onclick=e=>{const b=e.target.closest(".way");if(!b)return;const tt=b.dataset.t;state.type=state.type===tt?null:tt;state.sel=null;update()};
+  }
+
+  new ResizeObserver(()=>layout()).observe($("stage"));
+  layout();
+});
+})();
+</script>
