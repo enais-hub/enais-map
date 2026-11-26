@@ -31,6 +31,14 @@ Put this in a Code Embed element where the map should appear:
 The part after `@` pins the exact version (v1.1.1, commit `d0280e0`). It never changes on its own,
 so the live site only changes when someone deliberately updates this line.
 
+### Compact version (homepage, /network)
+
+Add `data-mode="compact"` for a map-only view with a link to the full page:
+
+```html
+<div id="enais-atlas" data-mode="compact" data-height="460px" data-full-url="/map"></div>
+```
+
 ## Updating the map design
 
 1. Edit `src/atlas.template.html` (open it in a browser to preview with the built-in snapshot).
