@@ -25,15 +25,19 @@ Put this in a Code Embed element where the map should appear:
 
 ```html
 <div id="enais-atlas"></div>
-<script src="https://cdn.jsdelivr.net/gh/enais-hub/enais-map@v1.0.0/dist/enais-map.js" defer></script>
+<script src="https://cdn.jsdelivr.net/gh/enais-hub/enais-map@1914eca0ddd693c038f44755798befc32222c325/dist/enais-map.js" defer></script>
 ```
+
+The part after `@` pins the exact version (v1.0.0, commit `1914eca`). It never changes on its own,
+so the live site only changes when someone deliberately updates this line.
 
 ## Updating the map design
 
 1. Edit `src/atlas.template.html` (open it in a browser to preview with the built-in snapshot).
 2. Run `node scripts/build.js` to regenerate `dist/enais-map.js`.
-3. Open a pull request. After review, merge and create a release tag, e.g. `v1.1.0`.
-4. In Webflow, change `@v1.0.0` to the new tag and publish. Rollback = change the tag back.
+3. Open a pull request. After review, merge it and note the new commit ID (or create a release, e.g. `v1.1.0`, on GitHub → Releases).
+4. In Webflow, replace the ID after `@` in the loader with the new commit ID or release tag, then publish.
+   Rollback = put the previous ID back and publish.
 
 ## Feed columns
 
